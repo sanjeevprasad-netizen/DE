@@ -1,9 +1,8 @@
-# AI Predictive Insights: BCH IoT Phase 2 prototype
+# AI Predictive Insights:  IoT prototype
 
-A clickable demo of the Phase 2 predictive module (consumption, maintenance, asset lifespan). All data is synthetic and generated from a fixed seed, so every load shows the same numbers. The app itself does not label the data as simulated, so mention it when presenting.
 
 ## Run it
-Double-click `index.html`. No build step or server is needed. Chart.js loads from the CDN, and if you are offline it falls back to the copy in `vendor/`.
+Double-click `index.html`. No build step or server is needed. 
 
 ## Demo sign-in (static, for the demo only)
 | Account | Email | Password | Sees |
@@ -51,11 +50,3 @@ js/screens/*.js       login, overview, insight, consumption, maintenance, health
 js/app.js             sign-in gate, top navigation, router, pagination events
 vendor/chart.umd.js   Chart.js 4.4.1 (MIT), offline fallback
 ```
-
-## Working definitions (proposed, for BCH to confirm)
-- Health bands: Good 70–100, Watch 40–69, Critical below 40.
-- At-risk pump: trip risk of 60% or more in the next 7 days, or a Critical health score.
-- Confidence is kept in each insight's data but is not shown to users.
-- Pagination: 5 insights per page; 8 rows per page in tables.
-- Trend: change in the insight's main signal compared with last month.
-- Cost: a placeholder tariff of ₹6.50/kWh, labelled TBC.
