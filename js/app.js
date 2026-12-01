@@ -169,7 +169,7 @@
   B.boot = function () {
     if (window.Chart) return start();
     var s = document.createElement('script');
-    s.src = 'vendor/chart.umd.js?v=7';
+    s.src = 'vendor/chart.umd.js?v=8';
     s.onload = start;
     s.onerror = start;
     document.head.appendChild(s);

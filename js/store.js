@@ -13,7 +13,7 @@
     vendorId: '', // the vendor’s own id when role = vendor
     filters: { zone: '', district: '', status: '', vendor: '' },
     overview: { tab: 'open', category: '', page: 1 },
-    consumption: { period: 'day', cost: false, pumpId: '', page: 1, zoneOpen: false },
+    consumption: { period: 'day', cost: false, pumpId: '', page: 1 },
     maintenance: { sort: 'priority', dir: 'desc', priority: '', q: '', page: 1, view: 'table' },
     assets: { sort: 'health', dir: 'asc', band: '', page: 1 },
     asset: { reading: 'voltage', range: '24h', allJobs: false }
@@ -42,7 +42,7 @@
       state.vendorId = user.vendorId;
       state.filters = { zone: '', district: '', status: '', vendor: '' };
       state.overview = { tab: 'open', category: '', page: 1 };
-      state.consumption = { period: 'day', cost: false, pumpId: '', page: 1, zoneOpen: false };
+      state.consumption = { period: 'day', cost: false, pumpId: '', page: 1 };
       state.maintenance = { sort: 'priority', dir: 'desc', priority: '', q: '', page: 1, view: 'table' };
       state.assets = { sort: 'health', dir: 'asc', band: '', page: 1 };
       state.asset = { reading: 'voltage', range: '24h', allJobs: false };

@@ -92,10 +92,7 @@
         }).join('') + '</tbody></table></div>' + C.pager('consumption', pg, 'pumps') +
         '<div class="card-f">' + U.DASH + ' means no reading was received (for example, the pump is offline). A value of 0 means the pump was confirmed off.</div></section>';
 
-      var zones = '<details class="card collapse" id="zone-det"' + (cs.zoneOpen ? ' open' : '') + ' style="margin-bottom:24px">' +
-        '<summary><span><strong>By zone</strong><span class="muted"> · ' + esc(names.current) + ' compared with ' + esc(names.previous) + '</span></span>' + C.icon('chevron') + '</summary>' +
-        '<div class="card-b"><div class="chart-box xs" id="zone-chart" role="img" aria-label="Consumption by zone"></div></div></details>';
-      return head + C.filterBar(pumps.length) + controls + stats + chart + zones + table;
+      return head + C.filterBar(pumps.length) + controls + stats + chart + table;
     },
     mount: function (root) {
       var st = S.get(), cs = st.consumption;
@@ -111,33 +108,6 @@
         tr.addEventListener('click', go);
         tr.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
       });
-
-      var det = root.querySelector('#zone-det');
-      var drawZones = function () {
-        var box = root.querySelector('#zone-chart');
-        if (!box || !det.open) return;
-        var vis = sel.visiblePumps();
-        var zs = D.ZONES.filter(function (z) { return vis.some(function (p) { return p.zone === z; }); });
-        var agg = function (field) {
-          return zs.map(function (z) {
-            return U.round(vis.filter(function (p) { return p.zone === z; }).reduce(function (acc, p) { var v = B.series.pumpRow(p, cs.period)[field]; return acc + (v || 0); }, 0), 0);
-          });
-        };
-        var nm = B.series.periodNames(cs.period);
-        B.charts.mount(box, function (t, base) {
-          var o = base(t, { beginAtZero: true, yTitle: 'kWh' });
-          o.plugins.legend = { display: true, position: 'bottom', labels: { boxWidth: 10, boxHeight: 10, color: t.text, font: { size: 11 } } };
-          var fmt = function (v) { return U.fmtNum(v) + ' kWh'; };
-          return { type: 'bar', data: { labels: zs, datasets: [
-            { label: nm.previous, data: agg('prev'), backgroundColor: t.band, borderColor: t.c1, borderWidth: 1, borderRadius: 4, maxBarThickness: 36, _fmt: fmt },
-            { label: nm.current, data: agg('now'), backgroundColor: t.c1, borderRadius: 4, maxBarThickness: 36, _fmt: fmt }
-          ] }, options: o };
-        });
-      };
-      if (det) {
-        det.addEventListener('toggle', function () { S.get().consumption.zoneOpen = det.open; drawZones(); });
-        drawZones();
-      }
 
       var el = root.querySelector('#cons-chart');
       if (!el) return;
