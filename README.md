@@ -5,7 +5,7 @@
 ## Run it
 Double-click `index.html`. No build step or server is needed. 
 
-## Demo sign-in (static, for the demo only)
+## Demo sign-in 
 | Account | Email | Password | Sees |
 |---|---|---|---|
 | Vendor A | vendor.a@bch.demo | VendorA@123 | P-101 to P-108 |
