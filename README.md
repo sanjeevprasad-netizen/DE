@@ -1,3 +1,4 @@
+
 # AI Predictive Insights:  IoT prototype
 
 
@@ -47,6 +48,14 @@ js/series.js          Day/Week/Month consumption buckets + forecast
 js/charts.js          Chart.js wrapper (theme-aware)
 js/components.js      badges, cards, gauge, states, filter bar
 js/screens/*.js       login, overview, insight, consumption, maintenance, health
+
+
 js/app.js             sign-in gate, top navigation, router, pagination events
 vendor/chart.umd.js   Chart.js 4.4.1 (MIT), offline fallback
 ```
+<img width="1830" height="1065" alt="Screenshot from 2026-12-01 10-36-04" src="https://github.com/user-attachments/assets/cd5af326-47bc-4c5f-9e6a-672820acab37" />
+<img width="1830" height="1065" alt="Screenshot from 2026-12-01 10-36-27" src="https://github.com/user-attachments/assets/ba13ed0c-5e0a-42cc-8561-8a5edacf305a" />
+<img width="1830" height="1065" alt="Screenshot from 2026-12-01 10-36-40" src="https://github.com/user-attachments/assets/ab402c1f-3f36-4f9b-809b-9ce2ac6232bf" />
+<img width="1830" height="1065" alt="Screenshot from 2026-12-01 10-36-59" src="https://github.com/user-attachments/assets/ea6bc9a4-eb72-46e2-9063-ca7cdabdd60e" />
+<img width="1830" height="1065" alt="Screenshot from 2026-12-01 10-37-11" src="https://github.com/user-attachments/assets/76ab1107-06e4-4b5c-937b-84d307224ae8" />
+
