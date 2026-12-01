@@ -10,15 +10,16 @@
     { route: 'overview', label: 'Overview', icon: 'overview' },
     { route: 'consumption', label: 'Consumption', icon: 'bolt' },
     { route: 'maintenance', label: 'Maintenance outlook', icon: 'wrench' },
-    { route: 'health', label: 'Asset health', icon: 'heart' }
+    { route: 'assets', label: 'Assets', icon: 'pump' }
   ];
   var shellBuilt = false;
 
   function parse() {
     var h = (location.hash || '#/overview').replace(/^#\/?/, '').split('/');
     var name = h[0] || 'overview';
+    if (name === 'health') name = 'assets'; // old links keep working
     if (!B.screens[name]) name = 'overview';
-    return { name: name, params: { id: h[1] ? decodeURIComponent(h[1]) : '' } };
+    return { name: name, params: { id: h[1] ? decodeURIComponent(h[1]) : '', sub: h[2] ? decodeURIComponent(h[2]) : '' } };
   }
 
   /* ---------- Sign-in ---------- */
@@ -30,7 +31,7 @@
     root.innerHTML = B.login.render();
     B.login.mount(root, function (user) {
       B.auth.save(user);
-      if (!/^#\/(overview|consumption|maintenance|health)/.test(location.hash)) history.replaceState(null, '', '#/overview');
+      if (!/^#\/(overview|consumption|maintenance|assets|health|insight)/.test(location.hash)) history.replaceState(null, '', '#/overview');
       S.signIn(user); // emits → render() builds the shell
     });
   }
@@ -168,7 +169,7 @@
   B.boot = function () {
     if (window.Chart) return start();
     var s = document.createElement('script');
-    s.src = 'vendor/chart.umd.js?v=6';
+    s.src = 'vendor/chart.umd.js?v=7';
     s.onload = start;
     s.onerror = start;
     document.head.appendChild(s);

@@ -44,6 +44,9 @@ window.BCH = window.BCH || {};
   U.fmtDateShort = function (d) {
     return d.getDate() + ' ' + MONTHS[d.getMonth()];
   };
+  U.fmtTime = function (d) {
+    return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  };
   U.fmtDateTime = function (iso) {
     var d = new Date(iso);
     var hh = String(d.getHours()).padStart(2, '0');

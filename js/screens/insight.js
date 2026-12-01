@@ -16,7 +16,8 @@
     service: ['Run-hours since last service', 'Last 30 days and projection to the service interval'],
     health: ['Health score', 'Last 30 days, with band thresholds'],
     starts: ['Starts per day', 'Last 30 days'],
-    pf: ['Power factor', 'Daily average, last 30 days']
+    pf: ['Power factor', 'Daily average, last 30 days'],
+    signal: ['IoT signal strength', 'Daily average, last 30 days']
   };
 
   function sigLabels() {
@@ -34,8 +35,9 @@
       service: [['var(--chart-1)', 'Run-hours'], ['var(--chart-1)', 'Projection', 'dash'], ['var(--high)', 'Service interval', 'dash']],
       health: [['var(--chart-1)', 'Health score'], ['var(--good)', 'Good from 70', 'dash'], ['var(--high)', 'Critical below 40', 'dash']],
       starts: [['var(--chart-1)', 'Starts', 'box']],
-      pf: [['var(--chart-1)', 'Power factor'], ['var(--medium)', 'Expected minimum 0.85', 'dash']]
-    }[kind] || [];
+      pf: [['var(--chart-1)', 'Power factor'], ['var(--medium)', 'Expected minimum 0.85', 'dash']],
+      signal: [['var(--chart-1)', 'Signal strength (%)'], ['var(--medium)', 'Minimum 40%', 'dash']]
+    }[kind] || (kind.indexOf('component:') === 0 ? [['var(--chart-1)', 'Health'], ['var(--chart-1)', 'Predicted', 'dash'], ['var(--chart-band)', 'Likely range', 'box'], ['var(--high)', 'Critical below 40', 'dash']] : []);
     return '<div class="legend">' + L.map(function (x) {
       var style = x[2] === 'dash' ? 'class="dash" style="border-color:' + x[0] + '"' : x[2] === 'box' ? 'style="background:' + x[0] + '"' : 'class="line" style="background:' + x[0] + '"';
       return '<span><i ' + style + '></i>' + x[1] + '</span>';
@@ -88,6 +90,28 @@
           line('Critical below', flat(n, 40), t.high, { borderDash: [4, 4], borderWidth: 1.2, _hideTooltip: true })
         ] }, options: base(t, { yMin: 0, yMax: 100 }) };
       }
+      if (kind === 'signal') {
+        var daily = B.assets.readings(p).daily.signal;
+        return { type: 'line', data: { labels: labels, datasets: [
+          line('Signal', daily, t.c1, { _fmt: function (v) { return v + '%'; } }),
+          line('Minimum', flat(n, 40), t.medium, { borderDash: [4, 4], borderWidth: 1.2, _hideTooltip: true })
+        ] }, options: base(t, { yMin: 0, yMax: 100, ySuffix: '%' }) };
+      }
+      if (kind.indexOf('component:') === 0) {
+        var c = B.assets.get(p.id).byKey[kind.split(':')[1]].series;
+        var lab = labels.slice(), nul = function (k) { var x = []; for (var i = 0; i < k; i++) x.push(null); return x; };
+        for (var f = 0; f < 90; f++) lab.push(U.fmtDateShort(D.forecastDate(f)));
+        var now = c.hist[29], j = function (arr) { return nul(29).concat([now]).concat(arr); };
+        var o = base(t, { yMin: 0, yMax: 100 });
+        o.scales.x.ticks.maxTicksLimit = 8;
+        return { type: 'line', data: { labels: lab, datasets: [
+          line('Likely range (high)', j(c.hi), 'transparent', { borderWidth: 0, pointHoverRadius: 0, _hideTooltip: true }),
+          line('Likely range (low)', j(c.lo), 'transparent', { borderWidth: 0, fill: '-1', backgroundColor: t.band, pointHoverRadius: 0, _hideTooltip: true }),
+          line('Health', c.hist.concat(nul(90)), t.c1),
+          line('Predicted', j(c.fc), t.c1, { borderDash: [6, 5] }),
+          line('Critical below', lab.map(function () { return 40; }), t.high, { borderDash: [3, 4], borderWidth: 1, _hideTooltip: true })
+        ] }, options: o };
+      }
       return { type: 'line', data: { labels: labels, datasets: [
         line('Power factor', sg.pf, t.c1, { _fmt: function (v) { return v.toFixed(2); } }),
         line('Expected minimum', flat(n, 0.85), t.medium, { borderDash: [4, 4], borderWidth: 1.2, _hideTooltip: true })
@@ -96,7 +120,7 @@
   }
 
   function snapshot(p) {
-    return '<section class="card" aria-labelledby="ps-h"><div class="card-h"><h2 id="ps-h">Pump snapshot</h2><a class="btn btn-sm btn-ghost" href="#/health/' + p.id + '">Asset health' + C.icon('chevron') + '</a></div>' +
+    return '<section class="card" aria-labelledby="ps-h"><div class="card-h"><h2 id="ps-h">Pump snapshot</h2><a class="btn btn-sm btn-ghost" href="#/assets/' + p.id + '">View asset' + C.icon('chevron') + '</a></div>' +
       '<div class="card-b"><dl class="kv">' +
         '<dt>Status</dt><dd>' + C.statusTag(p.status) + '</dd>' +
         '<dt>Health score</dt><dd><span class="num">' + p.health + '</span> / 100 &nbsp;' + C.bandBadge(p.health) + '</dd>' +
@@ -119,7 +143,8 @@
       }
       var p = D.byId[ins.pumpId];
       var kind = I.signalFor[ins.id];
-      var st = SIGNAL_TITLE[kind];
+      var comp = I.componentFor[ins.id];
+      var st = SIGNAL_TITLE[kind] || (kind.indexOf('component:') === 0 ? [B.assets.COMPONENT[comp].name + ' health', 'Last 30 days and predicted next 90 days'] : ['Signal', '']);
       var others = sel.insightsFor([p]).filter(function (x) { return x.id !== ins.id; });
       var hist = I.history[ins.id];
 
@@ -128,7 +153,7 @@
           '<div class="row">' + C.sevBadge(ins.severity, ' severity') + '<span class="badge outline">' + C.typeLabel(ins.type) + '</span><span class="badge accent">' + C.catLabel(ins.category) + '</span>' + C.stateTag(ins.state) + '</div>' +
           '<h1>' + esc(ins.title) + '</h1>' +
           '<div class="detail-meta">' +
-            '<span>Pump <a href="#/health/' + p.id + '"><strong>' + p.id + '</strong></a></span>' +
+            '<span>Pump <a href="#/assets/' + p.id + '"><strong>' + p.id + '</strong></a></span>' +
             '<span>' + esc(p.district) + ', ' + esc(p.zone) + '</span>' +
             '<span>' + esc(p.vendorName) + '</span>' +
             '<span>' + C.trend(ins.trend, C.trendGood(ins)) + ' vs last month</span>' +
@@ -146,7 +171,8 @@
             (others.length ? '<section class="card" aria-labelledby="oi-h"><div class="card-h"><h2 id="oi-h">Other insights for ' + p.id + '</h2></div><div class="insight-list">' + others.map(C.insightCard).join('') + '</div></section>' : '') +
           '</div>' +
           '<div class="stack">' +
-            '<section class="action-box" aria-labelledby="ra-h"><h3 id="ra-h">' + C.icon('target') + 'Recommended action</h3><p>' + esc(ins.recommendedAction) + '</p></section>' +
+            '<section class="action-box" aria-labelledby="ra-h"><h3 id="ra-h">' + C.icon('target') + 'Recommended action</h3><p>' + esc(ins.recommendedAction) + '</p>' +
+              (comp ? '<a class="btn btn-sm" style="margin-top:14px" href="#/assets/' + p.id + '/' + comp + '">' + C.icon(B.assets.COMPONENT[comp].icon) + 'View ' + esc(B.assets.COMPONENT[comp].name.toLowerCase()) + ' details</a>' : '') + '</section>' +
             '<section class="card" aria-labelledby="why-h"><div class="card-h"><h2 id="why-h">Why we flagged this</h2></div><div class="card-b"><ul class="factors">' +
               ins.contributingFactors.map(function (f) { return '<li>' + C.icon('check') + '<span>' + esc(f) + '</span></li>'; }).join('') +
             '</ul></div></section>' +

@@ -30,7 +30,7 @@
         sub: '<span>within the next 14 days</span>'
       }) +
       C.kpi({
-        key: 'health', href: '#/health', icon: 'heart', tone: hBand.key === 'good' ? 'good' : hBand.key === 'watch' ? 'medium' : 'high', label: 'Average health score',
+        key: 'health', href: '#/assets', icon: 'heart', tone: hBand.key === 'good' ? 'good' : hBand.key === 'watch' ? 'medium' : 'high', label: 'Average health score',
         value: (k.avgHealth === null ? U.DASH : k.avgHealth) + '<small>/ 100</small>',
         sub: C.bandBadge(k.avgHealth) + C.trend(U.pctChange(k.avgHealth, k.avgHealthPrev), 'up') + '<span>vs last month</span>'
       }) +

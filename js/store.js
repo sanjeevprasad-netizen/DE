@@ -13,11 +13,12 @@
     vendorId: '', // the vendor’s own id when role = vendor
     filters: { zone: '', district: '', status: '', vendor: '' },
     overview: { tab: 'open', category: '', page: 1 },
-    consumption: { period: 'day', cost: false, pumpId: '', page: 1 },
-    maintenance: { sort: 'priority', dir: 'desc', priority: '', q: '', page: 1 },
-    health: { pumpId: '', band: '', page: 1 }
+    consumption: { period: 'day', cost: false, pumpId: '', page: 1, zoneOpen: false },
+    maintenance: { sort: 'priority', dir: 'desc', priority: '', q: '', page: 1, view: 'table' },
+    assets: { sort: 'health', dir: 'asc', band: '', page: 1 },
+    asset: { reading: 'voltage', range: '24h', allJobs: false }
   };
-  var PAGED = ['overview', 'consumption', 'maintenance', 'health'];
+  var PAGED = ['overview', 'consumption', 'maintenance', 'assets'];
   function resetPages() { PAGED.forEach(function (k) { state[k] = Object.assign({}, state[k], { page: 1 }); }); }
 
   var listeners = [];
@@ -41,9 +42,10 @@
       state.vendorId = user.vendorId;
       state.filters = { zone: '', district: '', status: '', vendor: '' };
       state.overview = { tab: 'open', category: '', page: 1 };
-      state.consumption = { period: 'day', cost: false, pumpId: '', page: 1 };
-      state.maintenance = { sort: 'priority', dir: 'desc', priority: '', q: '', page: 1 };
-      state.health = { pumpId: '', band: '', page: 1 };
+      state.consumption = { period: 'day', cost: false, pumpId: '', page: 1, zoneOpen: false };
+      state.maintenance = { sort: 'priority', dir: 'desc', priority: '', q: '', page: 1, view: 'table' };
+      state.assets = { sort: 'health', dir: 'asc', band: '', page: 1 };
+      state.asset = { reading: 'voltage', range: '24h', allJobs: false };
       emit();
     },
     signOut: function () {

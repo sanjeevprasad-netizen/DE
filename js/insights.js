@@ -238,6 +238,89 @@
     }
   });
 
+  /* --- Component-level rules (use the asset model in assets-data.js) ---- */
+  D.pumps.forEach(function (p, idx) {
+    if (p.isNew) return;
+    var a = B.assets.get(p.id), d = p.derived, mins = idx * 0.35;
+    var sub = function (ck, sk) { return a.byKey[ck].subs.filter(function (x) { return x.key === sk; })[0]; };
+
+    var con = sub('starter', 'contactor');
+    if (con.health < 45 && d.startsNow > 9.5) {
+      add(p, {
+        type: 'prediction', category: 'lifespan',
+        title: 'Starter contactor wearing out',
+        description: 'The contactor in the starter switches the motor on and off about ' + d.startsNow + ' times a day. Its health has fallen to ' + con.health + ', and its indicative remaining life is ' + con.life + '. ' + (con.lastReplaced ? 'It was last replaced on ' + U.fmtDate(con.lastReplaced) + '.' : 'It is still the original part.'),
+        confidence: 72,
+        trend: U.pctChange(a.byKey.starter.health, a.byKey.starter.series.hist[0]),
+        impact: 'A worn contactor can fail to start the pump or chatter, which also damages the motor windings.',
+        severity: 'medium',
+        recommendedAction: 'Replace the contactor at the next service (in about ' + p.serviceDays + ' days) and reduce the number of daily starts.',
+        contributingFactors: [d.startsNow + ' starts a day (typical is 3 to 7)', 'Contactor health ' + con.health + ' / 100', con.lastReplacedLabel],
+        timestamp: stamp(9 + mins)
+      }, 'component:starter', null);
+    }
+
+    var win = sub('motor', 'winding');
+    if (win.health < 30 && d.imbalancePct > 4) {
+      add(p, {
+        type: 'prediction', category: 'lifespan',
+        title: 'Motor winding under stress',
+        description: 'Running on an unbalanced supply is heating one phase of the motor winding more than the others. The winding’s health is now ' + win.health + ', with an indicative remaining life of ' + win.life + '.',
+        confidence: 70,
+        trend: U.pctChange(a.byKey.motor.health, a.byKey.motor.series.hist[0]),
+        impact: 'Winding insulation that overheats repeatedly can fail suddenly, which usually means a motor rewind or replacement.',
+        severity: 'medium',
+        recommendedAction: 'Fix the supply imbalance first, then have the winding insulation tested (megger test) at the next visit.',
+        contributingFactors: ['Phase imbalance ' + d.imbalancePct + '%', 'Temperature rise above 40 °C while running', 'Winding health ' + win.health + ' / 100'],
+        timestamp: stamp(7 + mins)
+      }, 'component:motor', null);
+    }
+
+    var seal = sub('pumpEnd', 'seals');
+    if (seal.health < 35 && d.tripsLast14 >= 3) {
+      add(p, {
+        type: 'prediction', category: 'lifespan',
+        title: 'Pump seals wearing from dry running',
+        description: 'Each dry-run start heats the seals and wear rings. After ' + d.tripsLast14 + ' dry-run trips in two weeks, their health is ' + seal.health + ' and the indicative remaining life is ' + seal.life + '.',
+        confidence: 68,
+        trend: U.pctChange(a.byKey.pumpEnd.health, a.byKey.pumpEnd.series.hist[0]),
+        impact: 'Worn seals let water bypass the impeller, so the pump delivers less water for the same electricity.',
+        severity: 'medium',
+        recommendedAction: 'Stop the dry starts first (see the trip insight), then inspect the seals and wear rings at the next service.',
+        contributingFactors: [d.tripsLast14 + ' dry-run trips in 14 days', 'Low flow in the first minutes after each start', seal.lastReplacedLabel],
+        timestamp: stamp(11 + mins)
+      }, 'component:pumpEnd', null);
+    }
+
+    var comm = sub('iot', 'comm');
+    if (comm.health < 45) {
+      add(p, {
+        type: 'anomaly', category: 'maintenance',
+        title: 'IoT unit losing signal',
+        description: 'The IoT unit’s mobile signal weakened over the past week before the pump stopped reporting on ' + U.fmtDate(p.lastSeen) + '. Without readings, no new predictions can be made for this pump.',
+        confidence: 80,
+        trend: -38,
+        impact: 'Faults on this pump will go unnoticed until the unit reconnects.',
+        severity: 'medium',
+        recommendedAction: 'Check the antenna and SIM, and consider an external antenna if this site has weak coverage.',
+        contributingFactors: ['Signal strength fell below 40%', 'No readings since ' + U.fmtDateShort(p.lastSeen), comm.lastReplacedLabel],
+        timestamp: stamp(26 + mins)
+      }, 'signal', null);
+    }
+  });
+
+  /* Which component each insight relates to (for “View component” links). */
+  var componentFor = {};
+  list.forEach(function (i) {
+    var k = signalFor[i.id];
+    componentFor[i.id] =
+      k.indexOf('component:') === 0 ? k.split(':')[1] :
+      k === 'voltage' || k === 'starts' || k === 'pf' ? 'starter' :
+      k === 'trips' ? (/Dry-run/.test(i.title) ? 'pumpEnd' : 'starter') :
+      k === 'current-flow' || k === 'kwh-baseline' ? 'pumpEnd' :
+      k === 'signal' ? 'iot' : null;
+  });
+
   /* --- Maintenance outlook row per pump (derived from the same rules) ---- */
   function outlook(p) {
     if (p.isNew) return null;
@@ -275,6 +358,7 @@
     all: list,
     byId: list.reduce(function (o, i) { o[i.id] = i; return o; }, {}),
     signalFor: signalFor,
+    componentFor: componentFor,
     history: history,
     outlook: outlook,
     SEV_RANK: SEV_RANK,

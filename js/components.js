@@ -44,7 +44,9 @@
     refresh: '<path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/>',
     filterX: '<path d="M3 4h18l-7 8.5V19l-4 2v-8.5z"/>',
     logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
-    chevLeft: '<path d="m15 6-6 6 6 6"/>'
+    chevLeft: '<path d="m15 6-6 6 6 6"/>',
+    cpu: '<rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>',
+    wifi: '<path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M2 9a15 15 0 0 1 20 0"/><circle cx="12" cy="19.5" r="1"/>'
   };
   C.icon = function (name, cls) {
     return '<svg class="i ' + (cls || '') + '" viewBox="0 0 24 24" aria-hidden="true">' + (P[name] || '') + '</svg>';
@@ -91,7 +93,7 @@
   /* Which way is “good” for each insight’s trend number. */
   C.trendGood = function (ins) {
     if (/Service due/.test(ins.title)) return 'neutral';
-    if (ins.category === 'lifespan' && /Health/.test(ins.title)) return 'up';
+    if (ins.category === 'lifespan' && !/Frequent starts/.test(ins.title)) return 'up'; // health-type trends
     if (/voltage|Power factor|bore/i.test(ins.title)) return 'up';
     return 'down';
   };
