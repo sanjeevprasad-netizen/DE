@@ -274,14 +274,18 @@
     var offline = p.status === 'Offline';
     var selKey = RBY[st.reading] ? st.reading : 'voltage';
     var def = RBY[selKey];
+    var live = st.range === 'live';
     function rng(k, l) { return '<button data-range="' + k + '" aria-pressed="' + (st.range === k) + '">' + l + '</button>'; }
     return '<section class="card" aria-labelledby="rd-h"><div class="card-h"><div><h2 id="rd-h">Device readings</h2><p>Reported every 15 minutes · last reading ' + U.fmtDate(R.slots.time[li]) + ', ' + U.fmtTime(R.slots.time[li]) + (offline ? ' · <strong style="color:var(--high-text)">device offline since then</strong>' : '') + '</p></div></div>' +
       '<div class="card-b stack">' +
         '<div class="reading-grid">' + READINGS.map(function (d) { return readingCard(p, R, d, li, d.key === selKey); }).join('') + '</div>' +
         '<div class="reading-chart"><div class="row" style="justify-content:space-between;gap:12px;margin-bottom:12px">' +
-          '<div><h3>' + def.label + (def.unit ? ' (' + def.unit + ')' : '') + '</h3><p class="muted" style="font-size:12px">' + (st.range === '30d' ? 'Daily values, last 30 days' : st.range === '7d' ? 'Every 15 minutes, last 7 days' : 'Every 15 minutes, last 24 hours') + (rangeText(def.range(p)) ? ' · shaded area = normal range' : '') + '</p></div>' +
-          '<div class="seg" role="group" aria-label="Time range">' + rng('24h', '24 hours') + rng('7d', '7 days') + rng('30d', '30 days') + '</div></div>' +
-          '<div class="chart-box" id="rd-chart" role="img" aria-label="' + esc(def.label) + ' chart"></div>' +
+          '<div><h3 class="row" style="gap:10px">' + def.label + (def.unit ? ' (' + def.unit + ')' : '') + (live && !offline ? '<span class="live-badge"><span class="live-dot"></span>Live</span>' : '') + '</h3><p class="muted" style="font-size:12px">' + (live ? 'One reading every second · last 60 seconds' : st.range === '30d' ? 'Daily values, last 30 days' : st.range === '7d' ? 'Every 15 minutes, last 7 days' : 'Every 15 minutes, last 24 hours') + (function (r) { return r.min !== undefined && r.max !== undefined ? ' · shaded area = normal range' : r.min !== undefined || r.max !== undefined ? ' · dashed line = normal limit' : ''; })(def.range(p)) + '</p></div>' +
+          '<div class="row" style="gap:8px">' + (live && !offline ? '<button class="btn btn-sm" id="live-toggle" aria-pressed="false">' + C.icon('pause') + '<span>Pause</span></button>' : '') +
+          '<div class="seg" role="group" aria-label="Time range">' + rng('live', 'Live') + rng('24h', '24 hours') + rng('7d', '7 days') + rng('30d', '30 days') + '</div></div></div>' +
+          (live && !offline ? '<div class="live-readout" id="live-readout" aria-live="off"></div>' : '') +
+          (live && offline ? C.empty({ icon: 'cloudOff', title: 'Live data unavailable', body: 'This IoT unit has not reported since ' + U.fmtDate(R.slots.time[li]) + ', ' + U.fmtTime(R.slots.time[li]) + '. Live readings resume when it reconnects.' })
+            : '<div class="chart-box" id="rd-chart" role="img" aria-label="' + esc(def.label) + (live ? ' live chart, updating every second' : ' chart') + '"></div>') +
         '</div>' +
       '</div></section>';
   }
@@ -370,6 +374,7 @@
 
     /* Device reading chart */
     var rdBox = root.querySelector('#rd-chart');
+    if (rdBox && st.range === 'live') { mountLive(root, rdBox, p); rdBox = null; }
     if (rdBox) {
       var R = A.readings(p), def = RBY[RBY[st.reading] ? st.reading : 'voltage'], rg = def.range(p);
       var li = A.latest(R.slots.vL1).index;
@@ -435,6 +440,125 @@
         ] }, options: o };
       });
     }
+  }
+
+  /* ======================= LIVE (per-second) ======================= */
+  var LIVE = { timer: null, paused: false };
+  B.live = { stop: function () { if (LIVE.timer) { clearInterval(LIVE.timer); LIVE.timer = null; } } };
+
+  /* Per-second values that wander around the pump’s latest 15-minute reading. */
+  function liveSource(p) {
+    var R = A.readings(p), sl = R.slots, li = A.latest(sl.vL1).index;
+    var on = sl.run[li] === 1;
+    var pfBase = A.latest(sl.pf.slice(0, li + 1)).value;
+    var dayStart = li - (li % 96);
+    var s = {
+      vL1: sl.vL1[li], vL2: sl.vL2[li], vL3: sl.vL3[li],
+      iL1: sl.iL1[li], iL2: sl.iL2[li], iL3: sl.iL3[li],
+      pf: pfBase, kw: sl.kw[li], hz: sl.hz[li], temp: sl.temp[li], flow: sl.flow[li], signal: sl.signal[li],
+      energy: U.sum(sl.energy.slice(dayStart, li + 1)) || 0
+    };
+    var cur = JSON.parse(JSON.stringify(s));
+    var t = 0;
+    var jit = function (v, a) { return v * (1 + a * (Math.random() * 2 - 1)); };
+    var wander = function (k, a, pull) { cur[k] = cur[k] + (s[k] - cur[k]) * (pull || 0.15) + s[k] * a * (Math.random() * 2 - 1); return cur[k]; };
+    return function () {
+      t++;
+      var o = {
+        vL1: U.round(wander('vL1', 0.0025), 1), vL2: U.round(wander('vL2', 0.0025), 1), vL3: U.round(wander('vL3', 0.0035), 1),
+        iL1: on ? U.round(jit(s.iL1, 0.015), 2) : 0, iL2: on ? U.round(jit(s.iL2, 0.015), 2) : 0, iL3: on ? U.round(jit(s.iL3, 0.015), 2) : 0,
+        pf: on ? U.round(jit(s.pf, 0.006), 3) : null,
+        kw: on ? U.round(wander('kw', 0.02), 2) : 0,
+        hz: U.round(50 + 0.04 * Math.sin(t / 11) + (Math.random() - 0.5) * 0.02, 2),
+        temp: U.round(wander('temp', 0.004, 0.05), 1),
+        flow: on ? U.round(jit(s.flow, 0.012), 1) : 0,
+        signal: Math.round(U.clamp(jit(s.signal, 0.04), 1, 99)),
+        run: on ? 1 : 0
+      };
+      cur.energy += (o.kw || 0) / 3600;
+      o.energy = U.round(cur.energy, 3);
+      return o;
+    };
+  }
+
+  function mountLive(root, box, p) {
+    B.live.stop();
+    LIVE.paused = false;
+    var st = S.get().asset, def = RBY[RBY[st.reading] ? st.reading : 'voltage'], rg = def.range(p);
+    var next = liveSource(p);
+    var N = 60, now = Date.now();
+    var labels = [], series = {};
+    var keys = def.keys;
+    keys.forEach(function (k) { series[k] = []; });
+    var fmt = function (ms) { var d = new Date(ms); return U.fmtTime(d) + ':' + String(d.getSeconds()).padStart(2, '0'); };
+    for (var i = N - 1; i >= 0; i--) {
+      var v = next();
+      labels.push(fmt(now - i * 1000));
+      keys.forEach(function (k) { series[k].push(v[k]); });
+    }
+    var readout = root.querySelector('#live-readout');
+    var dp = def.dp;
+    var show = function (v) {
+      if (!readout) return;
+      var parts = keys.map(function (k, n) {
+        var val = v[k];
+        var bad = val !== null && ((rg.min !== undefined && val < rg.min) || (rg.max !== undefined && val > rg.max));
+        var txt = def.key === 'run' ? (val ? 'Running' : 'Stopped') : (val === null ? U.DASH : U.fmtNum(val, def.key === 'energy' ? 2 : dp) + (def.unit ? ' ' + def.unit : ''));
+        return '<span class="' + (bad ? 'bad' : '') + '">' + (def.names ? '<em>' + def.names[n] + '</em>' : '') + txt + (bad ? ' ' + C.icon('medium') : '') + '</span>';
+      });
+      readout.innerHTML = parts.join('') + '<span class="live-time">' + fmt(Date.now()) + '</span>';
+    };
+    var lastVals = {}; keys.forEach(function (k) { lastVals[k] = series[k][N - 1]; });
+    show(lastVals);
+
+    var chart = B.charts.mount(box, function (t, base) {
+      var ds = [];
+      if (rg.min !== undefined && rg.max !== undefined) {
+        ds.push(B.charts.line(t, 'Normal max', labels.map(function () { return rg.max; }), 'transparent', { borderWidth: 0, pointHoverRadius: 0, _hideTooltip: true }));
+        ds.push(B.charts.line(t, 'Normal min', labels.map(function () { return rg.min; }), 'transparent', { borderWidth: 0, fill: '-1', backgroundColor: 'rgba(22,163,74,0.08)', pointHoverRadius: 0, _hideTooltip: true }));
+      } else if (rg.min !== undefined || rg.max !== undefined) {
+        var lim = rg.min !== undefined ? rg.min : rg.max;
+        ds.push(B.charts.line(t, 'Limit', labels.map(function () { return lim; }), t.medium, { borderDash: [4, 4], borderWidth: 1.2, _hideTooltip: true }));
+      }
+      var cols = [t.c1, t.c2, t.c3];
+      keys.forEach(function (k, n) {
+        var out = function (ctx) { var v = ctx.raw; return v !== null && ((rg.min !== undefined && v < rg.min) || (rg.max !== undefined && v > rg.max)); };
+        ds.push(B.charts.line(t, def.names ? def.names[n] : def.label, series[k], cols[n], {
+          _live: k, tension: def.key === 'run' ? 0 : 0.35, stepped: def.key === 'run', borderWidth: 2,
+          pointRadius: function (ctx) { return out(ctx) ? 2.5 : 0; }, pointBackgroundColor: t.high, pointBorderColor: t.high,
+          _fmt: function (v) { return v === null ? U.DASH : def.key === 'run' ? (v ? 'Running' : 'Stopped') : U.fmtNum(v, def.key === 'energy' ? 3 : dp) + (def.unit ? ' ' + def.unit : ''); }
+        }));
+      });
+      var o = base(t, { yDp: def.key === 'energy' ? 2 : dp });
+      o.animation = false;
+      o.scales.x.ticks.maxTicksLimit = 7;
+      if (def.key === 'voltage') { o.scales.y.suggestedMin = 340; o.scales.y.suggestedMax = 450; }
+      if (def.key === 'run') { o.scales.y.min = 0; o.scales.y.max = 1.2; o.scales.y.ticks.callback = function (v) { return v === 1 ? 'On' : v === 0 ? 'Off' : ''; }; o.scales.y.ticks.stepSize = 1; }
+      return { type: 'line', data: { labels: labels, datasets: ds }, options: o };
+    });
+    if (!chart) return;
+
+    LIVE.timer = setInterval(function () {
+      if (LIVE.paused) return;
+      if (!document.body.contains(box)) { B.live.stop(); return; }
+      var v = next();
+      chart.data.labels.push(fmt(Date.now()));
+      chart.data.labels.shift();
+      chart.data.datasets.forEach(function (d) {
+        if (d._live) { d.data.push(v[d._live]); d.data.shift(); }
+      });
+      chart.update('none');
+      show(v);
+    }, 1000);
+
+    var tog = root.querySelector('#live-toggle');
+    if (tog) tog.addEventListener('click', function () {
+      LIVE.paused = !LIVE.paused;
+      tog.setAttribute('aria-pressed', String(LIVE.paused));
+      tog.innerHTML = LIVE.paused ? C.icon('play') + '<span>Resume</span>' : C.icon('pause') + '<span>Pause</span>';
+      var badge = root.querySelector('.live-badge');
+      if (badge) badge.classList.toggle('paused', LIVE.paused);
+    });
   }
 
   B.screens.assets = {

@@ -16,7 +16,7 @@
     consumption: { period: 'day', cost: false, pumpId: '', page: 1 },
     maintenance: { sort: 'priority', dir: 'desc', priority: '', q: '', page: 1, view: 'table' },
     assets: { sort: 'health', dir: 'asc', band: '', page: 1 },
-    asset: { reading: 'voltage', range: '24h', allJobs: false }
+    asset: { reading: 'voltage', range: 'live', allJobs: false }
   };
   var PAGED = ['overview', 'consumption', 'maintenance', 'assets'];
   function resetPages() { PAGED.forEach(function (k) { state[k] = Object.assign({}, state[k], { page: 1 }); }); }
@@ -45,7 +45,7 @@
       state.consumption = { period: 'day', cost: false, pumpId: '', page: 1 };
       state.maintenance = { sort: 'priority', dir: 'desc', priority: '', q: '', page: 1, view: 'table' };
       state.assets = { sort: 'health', dir: 'asc', band: '', page: 1 };
-      state.asset = { reading: 'voltage', range: '24h', allJobs: false };
+      state.asset = { reading: 'voltage', range: 'live', allJobs: false };
       emit();
     },
     signOut: function () {

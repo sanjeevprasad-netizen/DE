@@ -1,11 +1,11 @@
+# AI Predictive Insights: BCH IoT Phase 2 prototype
 
-# AI Predictive Insights:  IoT prototype
-
+A clickable demo of the Phase 2 predictive module (consumption, maintenance, asset lifespan). All data is synthetic and generated from a fixed seed, so every load shows the same numbers. The app itself does not label the data as simulated, so mention it when presenting.
 
 ## Run it
-Double-click `index.html`. No build step or server is needed. 
+Double-click `index.html`. No build step or server is needed. Chart.js loads from the CDN, and if you are offline it falls back to the copy in `vendor/`.
 
-## Demo sign-in 
+## Demo sign-in (static, for the demo only)
 | Account | Email | Password | Sees |
 |---|---|---|---|
 | Vendor A | vendor.a@bch.demo | VendorA@123 | P-101 to P-108 |
@@ -20,7 +20,7 @@ The account decides the role. Use **Sign out** (top right) to switch accounts. T
 2. Open **Phase voltage imbalance (P-104)**: plain-language explanation, the phase voltage chart, then Acknowledge and Resolve.
 3. **Consumption**: switch between Day, Week and Month, chart **P-112** (above its usual level), and turn on "Cost estimate (TBC)".
 4. **Maintenance outlook**: P-104 and P-119 have trip risk above 80%, and P-102, P-109 and P-121 have a service due.
-5. **Assets**: open **P-104**. You see overall and electrical-device health with 30/90-day predictions, the components (click Starter / controller for its sub-components), the 15-minute device readings (click a card, then switch 24 hours / 7 days / 30 days) and the maintenance history. Then open **P-124** (new pump, still collecting data).
+5. **Assets**: open **P-104**. You see overall and electrical-device health with 30/90-day predictions, the components (click Starter / controller for its sub-components), the 15-minute device readings (it opens in **Live** mode: one reading every second, scrolling, with Pause; click a card to change the reading, or switch to 24 hours / 7 days / 30 days) and the maintenance history. Then open **P-124** (new pump, still collecting data).
 6. Sign out and sign in as a vendor: every screen shows only that vendor's pumps.
 7. Empty state: choose filters that match nothing (for example North + Offline + Hillcrest). A loading skeleton shows briefly on each page change.
 
@@ -56,11 +56,6 @@ js/screens/*.js       login, overview, insight, consumption, maintenance, assets
 js/app.js             sign-in gate, top navigation, router, pagination events
 vendor/chart.umd.js   Chart.js 4.4.1 (MIT), offline fallback
 ```
-<img width="1830" height="1065" alt="Screenshot from 2026-12-01 10-36-04" src="https://github.com/user-attachments/assets/cd5af326-47bc-4c5f-9e6a-672820acab37" />
-<img width="1830" height="1065" alt="Screenshot from 2026-12-01 10-36-27" src="https://github.com/user-attachments/assets/ba13ed0c-5e0a-42cc-8561-8a5edacf305a" />
-<img width="1830" height="1065" alt="Screenshot from 2026-12-01 10-36-40" src="https://github.com/user-attachments/assets/ab402c1f-3f36-4f9b-809b-9ce2ac6232bf" />
-<img width="1830" height="1065" alt="Screenshot from 2026-12-01 10-36-59" src="https://github.com/user-attachments/assets/ea6bc9a4-eb72-46e2-9063-ca7cdabdd60e" />
-<img width="1830" height="1065" alt="Screenshot from 2026-12-01 10-37-11" src="https://github.com/user-attachments/assets/76ab1107-06e4-4b5c-937b-84d307224ae8" />
 
 ## Asset model
 - A pump set has four components: Motor, Pump end, Starter / controller and IoT unit. The **electrical device** is the motor, the starter / controller and the IoT unit together.

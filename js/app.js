@@ -80,6 +80,7 @@
   function render(opts) {
     opts = opts || {};
     clearTimeout(loadingTimer);
+    if (B.live) B.live.stop(); // stop any per-second chart before re-rendering
     if (!S.get().user) { showLogin(); return; }
     if (!shellBuilt) { shell(); opts.skeleton = true; }
     var r = parse();
@@ -169,7 +170,7 @@
   B.boot = function () {
     if (window.Chart) return start();
     var s = document.createElement('script');
-    s.src = 'vendor/chart.umd.js?v=8';
+    s.src = 'vendor/chart.umd.js?v=9';
     s.onload = start;
     s.onerror = start;
     document.head.appendChild(s);
