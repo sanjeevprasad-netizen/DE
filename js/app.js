@@ -29,6 +29,7 @@
     document.title = 'Sign in · AI Predictive Insights';
     var root = document.getElementById('root');
     root.innerHTML = B.login.render();
+    B.chat.reset();
     B.login.mount(root, function (user) {
       B.auth.save(user);
       if (!/^#\/(overview|consumption|maintenance|assets|health|insight)/.test(location.hash)) history.replaceState(null, '', '#/overview');
@@ -51,6 +52,7 @@
       '</div>' +
       '<div class="toast" id="toast" role="status" aria-live="polite"></div>';
     shellBuilt = true;
+    B.chat.mount(document.getElementById('root'));
   }
 
   function navLinks(route) {
@@ -124,6 +126,7 @@
         var act = a.getAttribute('data-action');
         if (act === 'clear-filters') { S.resetFilters(); return; }
         if (act === 'retry') { render({ skeleton: true }); return; }
+        if (act === 'back' && B.navDepth > 0) { e.preventDefault(); history.back(); return; }
       }
       var pg = e.target.closest('[data-page]');
       if (pg && !pg.disabled) {
@@ -144,6 +147,7 @@
     });
     var lastScreen = parse().name;
     window.addEventListener('hashchange', function () {
+      B.navDepth = (B.navDepth || 0) + 1;
       var now = parse().name;
       render({ skeleton: now !== lastScreen || now === 'insight' });
       lastScreen = now;
@@ -170,7 +174,7 @@
   B.boot = function () {
     if (window.Chart) return start();
     var s = document.createElement('script');
-    s.src = 'vendor/chart.umd.js?v=9';
+    s.src = 'vendor/chart.umd.js?v=11';
     s.onload = start;
     s.onerror = start;
     document.head.appendChild(s);

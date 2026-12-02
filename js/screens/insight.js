@@ -136,7 +136,7 @@
     title: 'Insight detail',
     render: function (params) {
       var ins = I.byId[params.id];
-      var back = '<a class="back" href="#/overview">' + C.icon('arrowLeft') + 'Back to overview</a>';
+      var back = '<a class="back" href="#/overview" data-action="back">' + C.icon('arrowLeft') + 'Back</a>';
       if (!ins) return back + '<div class="card">' + C.empty({ icon: 'search', title: 'Insight not found', body: 'It may have been removed or the link is out of date.' }) + '</div>';
       if (!sel.canSee(ins.pumpId)) {
         return back + '<div class="card">' + C.empty({ icon: 'lock', title: 'Not available in your view', body: 'This insight belongs to a pump operated by another vendor. Vendors only see insights for their own pumps.' }) + '</div>';
@@ -151,7 +151,8 @@
       return back +
         '<header class="detail-head">' +
           '<div class="row">' + C.sevBadge(ins.severity, ' severity') + '<span class="badge outline">' + C.typeLabel(ins.type) + '</span><span class="badge accent">' + C.catLabel(ins.category) + '</span>' + C.stateTag(ins.state) + '</div>' +
-          '<h1>' + esc(ins.title) + '</h1>' +
+          '<div class="detail-title"><h1>' + esc(ins.title) + '</h1>' +
+            '<a class="btn btn-primary" href="#/assets/' + p.id + '">' + C.icon('pump') + 'View device history<span class="sr-only"> for ' + p.id + '</span>' + C.icon('chevron') + '</a></div>' +
           '<div class="detail-meta">' +
             '<span>Pump <a href="#/assets/' + p.id + '"><strong>' + p.id + '</strong></a></span>' +
             '<span>' + esc(p.district) + ', ' + esc(p.zone) + '</span>' +

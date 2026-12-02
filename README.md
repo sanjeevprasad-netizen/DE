@@ -22,7 +22,8 @@ The account decides the role. Use **Sign out** (top right) to switch accounts. T
 4. **Maintenance outlook**: P-104 and P-119 have trip risk above 80%, and P-102, P-109 and P-121 have a service due.
 5. **Assets**: open **P-104**. You see overall and electrical-device health with 30/90-day predictions, the components (click Starter / controller for its sub-components), the 15-minute device readings (it opens in **Live** mode: one reading every second, scrolling, with Pause; click a card to change the reading, or switch to 24 hours / 7 days / 30 days) and the maintenance history. Then open **P-124** (new pump, still collecting data).
 6. Sign out and sign in as a vendor: every screen shows only that vendor's pumps.
-7. Empty state: choose filters that match nothing (for example North + Offline + Hillcrest). A loading skeleton shows briefly on each page change.
+7. **Insights assistant**: click the round chat button (bottom right). Pick a predefined question such as "Which pumps need attention right now?", "What’s wrong with P-104?" or "Which services are due in the next 2 weeks?", or type one. Answers come from the same data as the screens, link to the pumps, and only cover the signed-in account's pumps.
+8. Empty state: choose filters that match nothing (for example North + Offline + Hillcrest). A loading skeleton shows briefly on each page change.
 
 ## Seeded stories
 | Story | Pump |
@@ -53,6 +54,7 @@ js/charts.js          Chart.js wrapper (theme-aware)
 js/components.js      badges, cards, gauge, states, filter bar
 js/assets-data.js     components → sub-components, health predictions, maintenance history, 15-minute readings
 js/screens/*.js       login, overview, insight, consumption, maintenance, assets
+js/chatbot.js         insights assistant (predefined questions + keyword matching)
 js/app.js             sign-in gate, top navigation, router, pagination events
 vendor/chart.umd.js   Chart.js 4.4.1 (MIT), offline fallback
 ```
